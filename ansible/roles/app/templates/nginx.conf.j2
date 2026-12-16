@@ -1,29 +1,55 @@
 # Desde aquí se dirigen las peticiones web a WP y phpMyAdmin
 
+# 1. Servidor HTTP (Puerto 80): Redirige todo el tráfico a HTTPS (Puerto 443)
+
 server {
     listen 80;
+    listen [::]:80;
     server_name {{ domain_name }};
 
-    # Redirección de /phpmyadmin a /phpmyadmin/
+    return 301 https://$host$request_uri;
+}
+
+# 2. Servidor HTTPS (Puerto 443): Configuración principal con SSL/TLS
+server {
+    listen 443 ssl;
+    listen [::]:443 ssl;
+    server_name {{ domain_name }};
+
+    #certificados SSL/TLS
+    ssl_certificate {{certs_crt}};
+    ssl_certificate_key {{certs_key}};
+    ssl_protocols TLSv1.2 TLSv1.3;
+
+    #Raíz y archivo de entrada de WordPress
+    root /var/www/html;
+    index index.php index.html;
+
+    # Redirección de phpMyAdmin para evitar problemas de URL
     location = /phpmyadmin { 
         return 301 /phpmyadmin/; 
     }
 
-    # Redirección o proxy a WordPress
-    location / {
-        proxy_pass http://wordpress:80;
+    # Acceso a phpMyAdmin (Contenedor HTTP en puerto 80)
+    location /phpmyadmin/ {
+        proxy_pass http://wp_phpmyadmin:80;
         proxy_set_header Host $host;
         proxy_set_header X-Real-IP $remote_addr;
         proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
         proxy_set_header X-Forwarded-Proto $scheme;
     }
 
-    # Acceso a phpMyAdmin
-    location /phpmyadmin/ {
-        proxy_pass http://phpmyadmin:80/;
-        proxy_set_header Host $host;
-        proxy_set_header X-Real-IP $remote_addr;
-        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
-        proxy_set_header X-Forwarded-Proto $scheme;
+    # Enrutamiento de archivos estáticos e index de WordPress
+    location / {
+        try_files $uri $uri/ /index.php?$args;
+    }
+
+    # Procesamiento de archivos PHP con FastCGI (Puerto 9000)
+    location ~ \.php$ {
+        fastcgi_split_path_info ^(.+\.php)(/.+)$;
+        include fastcgi_params;
+        fastcgi_pass wp_app:9000;
+        fastcgi_index index.php;
+        fastcgi_param SCRIPT_FILENAME $document_root$fastcgi_script_name;
     }
 }

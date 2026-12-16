@@ -1,3 +1,4 @@
+version: '3.8'
 
 services:
     # 1. Base de datos MySQL (Solo accesible dentro de la red interna)
@@ -9,24 +10,37 @@ services:
             MYSQL_ROOT_PASSWORD: "{{ db_root_password }}" 
             MYSQL_DATABASE: "{{ db_name }}" 
             MYSQL_USER: "{{ db_user }}" 
-            MYSQL_PASSWORD: "{{ db_user_password }}" 
+            MYSQL_PASSWORD: "{{ db_password }}" 
         volumes: 
             - db_data:/var/lib/mysql 
         networks: 
             - internal_net
 
-    # 2. Aplicación WordPress (Expuesta al exterior)
+    # 2. Aplicación WordPress (Expuesta al exterior y cpnstruida con Dockerfile propio + WP-CLI)
     wordpress:
-        image: wordpress:latest
+        build:
+            context: ./wordpress
+            dockerfile: Dockerfile
         container_name: wp_app
         restart: unless-stopped
         depends_on:
             - db
         environment:
-            WORDPRESS_DB_HOST: db:3306
-            WORDPRESS_DB_NAME: "{{ db_name }}"
-            WORDPRESS_DB_USER: "{{ db_user }}"
-            WORDPRESS_DB_PASSWORD: "{{ db_user_password }}"
+            # Conexión MySQL para wp.sh
+            MYSQL_HOSTNAME: db:3306
+            MYSQL_DATABASE: "{{ db_name }}"
+            MYSQL_USER: "{{ db_user }}"
+            MYSQL_PASSWORD: "{{ db_password }}"
+           
+           #Datos de instalación y automación de WordPress-CLI
+            DOMAIN_NAME: "{{ domain_name }}"
+            WORDPRESS_TITLE: "{{ wordpress_title }}"
+            WORDPRESS_ADMIN: "{{ wordpress_admin }}"
+            WORDPRESS_ADMIN_PASS: "{{ wordpress_admin_pass }}"
+            WORDPRESS_ADMIN_EMAIL: "{{ wordpress_admin_email }}"
+            WORDPRESS_USER: "{{ wordpress_user }}"
+            WORDPRESS_EMAIL: "{{ wordpress_email }}"
+            WORDPRESS_USER_PASS: "{{ wordpress_user_pass }}"
         volumes:
             - wp_data:/var/www/html
         networks:
@@ -42,11 +56,11 @@ services:
         environment:
             PMA_HOST: db
             PMA_PORT: 3306
-            PMA_ABSOLUTE_URI: "http://{{ domain_name }}/phpmyadmin/"
+            PMA_ABSOLUTE_URI: "https://{{ domain_name }}/phpmyadmin/"
         networks:
             - internal_net
 
-    # 4. Proxy inverso (Nginx) para exponer la aplicación al exterior
+    # 4. Proxy inverso (Nginx) para exponer la aplicación al exterior con SSL/TLS
     nginx:
         image: nginx:alpine
         container_name: wp_nginx
@@ -59,6 +73,7 @@ services:
             - "443:443"
         volumes:
             - ./nginx.conf:/etc/nginx/conf.d/default.conf:ro
+            - ./ssl:/etc/nginx/ssl:ro
             - wp_data:/var/www/html:ro
         networks:
             - internal_net

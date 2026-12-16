@@ -7,8 +7,37 @@
     owner: "{{ ansible_user }}"
     group: "{{ ansible_user }}"
     mode: '0755'
+  loop:
+    - "{{ app_dir }}"
+    - "{{ app_dir }}/ssl"
+    - "{{ app_dir }}/wordpress"
+    - "{{ app_dir }}/wordpress/tools"
+    - "{{ app_dir }}/wordpress/conf"
 
-#2 Copiar la plantilla de configuración de Nginx
+#2. Generar certificados SSL autofirmado si no existe
+- name: Generar certificados SSL autofirmados si no existen
+  ansible.builtin.command: >
+    openssl req -x509 -nodes -days 365 -newkey rsa:2048
+    -keyout {{ app_dir }}/ssl/inception.key
+    -out {{ app_dir }}/ssl/inception.crt
+    -subj "/C=ES/ST=Barcelona/L=Barcelona/O=42Barcelona/OU=42/CN={{ domain_name }}"
+  args:
+    creates: "{{ app_dir }}/ssl/inception.crt"
+
+# 3. Copiar archivos de construcción desde roles/app/files/
+- name: Copiar archivos de contexto para le build de Wordpress
+  ansible.builtin.copy:
+    src: "{{ item.src }}"
+    dest: "{{item.dest }}"
+    owner: "{{ ansible_user }}"
+    group: "{{ ansible_user }}"
+    mode: "{{ item.mode | default('0644') }}"
+  loop:
+    - { src: 'Dockerfile', dest: '{{ app_dir }}/wordpress/Dockerfile' }
+    - { src: 'wp.sh', dest: '{{ app_dir }}/wordpress/tools/wp.sh', mode: '0755' }
+    - { src: 'www.config', dest: '{{ app_dir }}/wordpress/conf/www.conf' }
+
+#5 Copiar la plantilla de configuración de Nginx
 - name: Generar archivo de configuración de Nginx desde la plantilla 
   ansible.builtin.template:
     src: nginx.conf.j2
@@ -24,10 +53,12 @@
     dest: "{{ app_dir }}/docker-compose.yml"
     owner: "{{ ansible_user }}"
     group: "{{ ansible_user }}"
-    mode: '0644'
+    mode: '0600'
+  no_log: true  # Evitar mostrar información sensible en los logs
 
 #4. Desplegar los contenedores con Docker Compose
 - name: Desplegar la pila de servicios en Docker Compose
   community.docker.docker_compose_v2:
     project_src: "{{ app_dir }}"
     state: present
+    build: always
