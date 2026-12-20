@@ -4,12 +4,14 @@ db_user: "wp_user"
 
 # Dominio y Base de Datos
 domain_name: "{{ ansible_host }}"
-mysql_hostname: "mariadb" # o el nombre del contenedor de BD
-mysql_database: "oseivanedb"
-mysql_user: "oseivane"
-mysql_password: "{{ vault_mysql_password }}"
-mysql_root_user: "root"
-mysql_root_password: "{{ vault_mysql_root_password }}"
+db_root_password: "{{ vault_db_root_password }}"
+db_password: "{{ vault_db_user_password }}"
+#mysql_hostname: "mariadb" # o el nombre del contenedor de BD
+#mysql_database: "oseivanedb"
+#mysql_user: "oseivane"
+#mysql_password: "{{ vault_mysql_password }}"
+#mysql_root_user: "root"
+#mysql_root_password: "{{ vault_mysql_root_password }}"
 
 # Configuración de WordPress
 wordpress_title: "oseivanePage"

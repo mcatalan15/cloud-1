@@ -31,8 +31,8 @@ server {
     }
 
     # Acceso a phpMyAdmin (Contenedor HTTP en puerto 80)
-    location /phpmyadmin/ {
-        proxy_pass http://wp_phpmyadmin:80;
+    location ^~ /phpmyadmin/ {
+        proxy_pass http://wp_phpmyadmin:80/;
         proxy_set_header Host $host;
         proxy_set_header X-Real-IP $remote_addr;
         proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;

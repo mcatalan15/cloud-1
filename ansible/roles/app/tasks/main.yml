@@ -2,7 +2,7 @@
 #1. Crear el directorio de la aplicación en el servidor remoto
 - name: Crear directorio de trabajo para la aplicación
   ansible.builtin.file:
-    path: "{{ app_dir }}"
+    path: "{{ item }}"
     state: directory
     owner: "{{ ansible_user }}"
     group: "{{ ansible_user }}"
@@ -35,7 +35,7 @@
   loop:
     - { src: 'Dockerfile', dest: '{{ app_dir }}/wordpress/Dockerfile' }
     - { src: 'wp.sh', dest: '{{ app_dir }}/wordpress/tools/wp.sh', mode: '0755' }
-    - { src: 'www.config', dest: '{{ app_dir }}/wordpress/conf/www.conf' }
+    - { src: 'www.conf', dest: '{{ app_dir }}/wordpress/conf/www.conf' }
 
 #5 Copiar la plantilla de configuración de Nginx
 - name: Generar archivo de configuración de Nginx desde la plantilla 

@@ -10,4 +10,6 @@
     - role: docker 
       tags: ['deps', 'docker'] 
     - role: app 
-      tags: ['deploy'] 
+      tags: ['deploy']
+    - role: testing 
+      tags: ['test']
